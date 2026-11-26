@@ -11,7 +11,15 @@ from goals.models import Team, TeamMember
 class Command(BaseCommand):
     help = "Load data/Goal_Tracker_version_1_1.xlsx, demo teams, admin (admin/admin123) and a login per employee (first.last / Welcome@123)."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--if-empty", action="store_true",
+                            help="Only seed when the database has no goals (safe to run on every deploy).")
+
     def handle(self, *args, **opts):
+        from goals.models import Goal
+        if opts.get("if_empty") and Goal.objects.exists():
+            self.stdout.write("Database already has data — skipping seed.")
+            return
         path = Path(settings.BASE_DIR) / "data" / "Goal_Tracker_version_1_1.xlsx"
         c, u = import_workbook(path)
         self.stdout.write(self.style.SUCCESS(f"Goals imported: {c} created, {u} updated"))

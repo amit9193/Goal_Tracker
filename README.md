@@ -69,3 +69,20 @@ templates/              base.html, icons.html, registration/login.html
 data/                   source Excel workbook
 ```
 For production: set `DEBUG=False`, a new `SECRET_KEY`, `ALLOWED_HOSTS`, and run `collectstatic`.
+
+## Database — PostgreSQL on Render
+The app reads `DATABASE_URL` (via `dj-database-url`). Locally it is loaded from `.env` (git-ignored). **PostgreSQL only — the app will not start without `DATABASE_URL`** (SQLite support removed).
+
+**Render → Web Service → Environment**
+| Key | Value |
+|---|---|
+| `DATABASE_URL` | Render DB **Internal Database URL** (`postgresql://admin:****@dpg-dc054gojo6nc73f1mj0g-a/db_goal_tracker`) |
+| `SECRET_KEY` | long random string |
+| `DEBUG` | `False` |
+
+Build command: `./build.sh` · Start command: `gunicorn config.wsgi:application`
+
+`build.sh` runs `collectstatic`, `migrate` and `seed_demo --if-empty` (loads the Excel + logins only when the DB is empty — redeploys never overwrite data).
+
+- The *internal* hostname works only from Render services in the same region. From your PC use the **External Database URL** in `.env`.
+- `db.sqlite3` is no longer tracked in git (see `.gitignore`).

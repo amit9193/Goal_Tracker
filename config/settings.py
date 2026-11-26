@@ -10,26 +10,35 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+import dj_database_url
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")  # local secrets (DATABASE_URL etc.); on Render use Environment variables
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-5&5qn3#iqnnr7rhfurnburi4k69@g33z&q(pqvl*w*6bt*rv$-"
+SECRET_KEY = os.environ.get("SECRET_KEY", "django-insecure-5&5qn3#iqnnr7rhfurnburi4k69@g33z&q(pqvl*w*6bt*rv$-")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get("DEBUG", "False" if os.environ.get("RENDER") else "True") == "True"
 
 ALLOWED_HOSTS = [
     "goal-tracker-jtlf.onrender.com",
     "localhost",
     "127.0.0.1",
 ]
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h not in ("localhost", "127.0.0.1")]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
 # Application definition
@@ -79,11 +88,14 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# PostgreSQL only — DATABASE_URL is required (set in .env locally and in Render > Environment).
+if not os.environ.get("DATABASE_URL"):
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured(
+        "DATABASE_URL is not set. Add it to .env (local: Render *External* Database URL + ?sslmode=require) "
+        "or to Render > Environment (Render: *Internal* Database URL).")
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
+    "default": dj_database_url.parse(os.environ["DATABASE_URL"], conn_max_age=600, conn_health_checks=True)
 }
 
 
@@ -123,9 +135,7 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 
-STATICFILES_DIRS = [
-    BASE_DIR / "static",
-]
+STATICFILES_DIRS = [d for d in [BASE_DIR / "static"] if d.exists()]
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
