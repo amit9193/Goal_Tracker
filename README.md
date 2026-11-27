@@ -80,7 +80,7 @@ The app reads `DATABASE_URL` (via `dj-database-url`). Locally it is loaded from 
 | `SECRET_KEY` | long random string |
 | `DEBUG` | `False` |
 
-Build command: `./build.sh` · Start command: `gunicorn config.wsgi:application`
+Build command: `bash build.sh` (works even if the file lost its execute bit on Windows) · Start command: `gunicorn config.wsgi:application`
 
 `build.sh` runs `collectstatic`, `migrate` and `seed_demo --if-empty` (loads the Excel + logins only when the DB is empty — redeploys never overwrite data).
 

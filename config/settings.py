@@ -54,8 +54,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # must be right after SecurityMiddleware
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -138,6 +138,8 @@ STATIC_URL = "/static/"
 STATICFILES_DIRS = [d for d in [BASE_DIR / "static"] if d.exists()]
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Serve app static files even if collectstatic was skipped on the host (fixes CSS served as text/html 404).
+WHITENOISE_USE_FINDERS = True
 
 STORAGES = {
 
